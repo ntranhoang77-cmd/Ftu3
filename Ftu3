@@ -1,0 +1,551 @@
+```html
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#7A1515">
+    
+    <title>FTU Event Central</title>
+    
+    <!-- Phông chữ Fredoka -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    
+    <!-- Tailwind Configuration -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Fredoka', 'sans-serif'] },
+                    colors: {
+                        brand: {
+                            dark: '#7A1515',   
+                            paper: '#FDF1D7',  
+                            yellow: '#F4B41A', 
+                            text: '#5A1010'    
+                        }
+                    },
+                    boxShadow: {
+                        'hard': '4px 4px 0px 0px rgba(90, 16, 16, 1)',
+                        'hard-lg': '8px 8px 0px 0px rgba(90, 16, 16, 1)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #7A1515; }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #5A1010; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: #FDF1D7; border-radius: 4px; border: 2px solid #7A1515; }
+        
+        .hidden-view { display: none !important; }
+        .modal-enter { animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.8); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+        .toast-show { opacity: 1 !important; transform: translate(-50%, 0) !important; }
+    </style>
+</head>
+<body class="text-brand-text h-screen overflow-hidden flex flex-col md:flex-row p-4 md:p-6 gap-6 relative">
+
+    <!-- 1. LEFT SIDEBAR -->
+    <aside class="w-full md:w-64 flex-shrink-0 flex flex-col">
+        <div class="flex items-center gap-3 mb-8 px-2">
+            <div class="w-12 h-12 bg-pink-200 rounded-full flex items-center justify-center text-2xl border-2 border-brand-paper shadow-sm">🐷</div>
+            <h1 class="text-white font-bold text-xl leading-tight uppercase tracking-wide">FTU Event<br>Central</h1>
+        </div>
+
+        <nav class="flex flex-col gap-4 relative -left-4 md:-left-6">
+            <button onclick="window.switchView('feed-view')" id="nav-feed-view" class="nav-btn w-[110%] text-left pl-8 pr-6 py-3 bg-brand-paper rounded-r-full font-bold text-lg flex items-center gap-3 border-y-4 border-r-4 border-brand-dark shadow-[4px_4px_0_0_#5A1010] transition-transform hover:translate-x-2">
+                <i class="ph-fill ph-house text-2xl"></i> Tin chung
+            </button>
+            <button onclick="window.switchView('calendar-view')" id="nav-calendar-view" class="nav-btn w-[95%] text-left pl-8 pr-6 py-3 bg-brand-paper/90 rounded-r-full font-bold text-lg flex items-center gap-3 border-y-4 border-r-4 border-brand-dark transition-transform hover:translate-x-2 opacity-80 hover:opacity-100">
+                <i class="ph-fill ph-calendar text-2xl"></i> Lịch
+            </button>
+            <button onclick="window.switchView('saved-view')" id="nav-saved-view" class="nav-btn w-[90%] text-left pl-8 pr-6 py-3 bg-brand-paper/90 rounded-r-full font-bold text-lg flex items-center gap-3 border-y-4 border-r-4 border-brand-dark transition-transform hover:translate-x-2 opacity-80 hover:opacity-100">
+                <i class="ph-fill ph-bookmark-simple text-2xl"></i> Đã lưu
+            </button>
+            <button onclick="window.switchView('qr-view')" id="nav-qr-view" class="nav-btn w-[95%] text-left pl-8 pr-6 py-3 bg-brand-paper/90 rounded-r-full font-bold text-lg flex items-center gap-3 border-y-4 border-r-4 border-brand-dark transition-transform hover:translate-x-2 opacity-80 hover:opacity-100">
+                <i class="ph-fill ph-qr-code text-2xl"></i> QR-Checkin
+            </button>
+        </nav>
+    </aside>
+
+    <!-- 2. MAIN CONTENT -->
+    <main class="flex-1 bg-brand-paper rounded-[2rem] border-4 border-brand-dark shadow-[8px_8px_0_0_#5A1010] overflow-y-auto relative h-full">
+        
+        <!-- VIEW 1: TRANG CHỦ -->
+        <div id="feed-view" class="p-6 pt-8">
+            <div class="bg-brand-paper rounded-3xl border-4 border-brand-text p-5 mb-8 shadow-hard flex gap-4 items-start">
+                <div class="w-12 h-12 bg-white rounded-full border-4 border-brand-text flex items-center justify-center text-2xl overflow-hidden shrink-0">
+                    <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Felix" alt="Avatar" class="w-full h-full object-cover">
+                </div>
+                <div class="flex-1 flex flex-col gap-3">
+                    <textarea id="post-textarea" placeholder="Đăng tin/thư..." class="w-full bg-white border-4 border-brand-text rounded-2xl px-4 py-3 focus:outline-none focus:bg-brand-yellow/10 font-bold placeholder-brand-text/50 resize-none h-20 text-sm"></textarea>
+                    <div class="flex justify-between items-center">
+                        <div class="flex gap-2 text-brand-text">
+                            <button onclick="window.showToast('Tính năng chọn ảnh đang phát triển')" class="w-10 h-10 bg-white border-4 border-brand-text rounded-full flex items-center justify-center hover:bg-brand-yellow transition"><i class="ph-bold ph-image text-lg"></i></button>
+                            <button onclick="window.showToast('Tính năng chọn file đang phát triển')" class="w-10 h-10 bg-white border-4 border-brand-text rounded-full flex items-center justify-center hover:bg-brand-yellow transition"><i class="ph-bold ph-paperclip text-lg"></i></button>
+                        </div>
+                        <button id="submit-post-btn" class="bg-brand-text text-white font-bold px-8 py-2 rounded-full border-4 border-brand-text hover:bg-brand-yellow hover:text-brand-text transition transform hover:scale-105">Đăng</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bài viết -->
+            <div class="bg-brand-paper rounded-3xl border-4 border-brand-text p-6 mb-6 shadow-[0px_4px_0_0_#5A1010]">
+                <div class="flex justify-between items-start mb-4">
+                    <div class="flex items-center gap-4">
+                        <div class="w-14 h-14 bg-pink-100 rounded-full border-4 border-brand-text flex items-center justify-center text-3xl overflow-hidden">🐱</div>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h2 class="font-bold text-xl uppercase text-brand-text">CLB C</h2>
+                                <span class="bg-brand-yellow border-2 border-brand-text text-brand-text text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">Tin S.Kiện</span>
+                            </div>
+                            <p class="text-sm font-medium opacity-70">10 Phút trước</p>
+                        </div>
+                    </div>
+                    <button id="bookmark-post" class="text-brand-text hover:text-brand-yellow transition transform hover:scale-110">
+                        <i id="bookmark-icon" class="ph ph-bookmark text-4xl"></i>
+                    </button>
+                </div>
+
+                <div class="mb-4 space-y-2 font-medium text-[15px]">
+                    <p>🔥 Đừng bỏ lỡ sự kiện hot nhất mùa này - nơi âm nhạc, ẩm thực và trải nghiệm độc đáo hội tụ!</p>
+                    <div class="bg-white/50 border-2 border-brand-text rounded-xl p-3 mt-3 text-sm flex flex-col gap-1">
+                        <div class="flex items-center gap-2"><i class="ph-bold ph-clock text-lg"></i> <strong>Thời gian:</strong> 18:00 - Thứ Bảy tuần này</div>
+                        <div class="flex items-center gap-2"><i class="ph-bold ph-map-pin text-lg"></i> <strong>Địa điểm:</strong> Hội trường D201</div>
+                    </div>
+                </div>
+
+                <div class="bg-brand-dark rounded-2xl p-4 mb-6 flex justify-center items-center min-h-[300px] relative overflow-hidden transition-all duration-500">
+                    <img id="post-image" src="https://images.unsplash.com/photo-1540575467063-178a50c2df87?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" alt="Event Image" class="w-full h-full object-cover rounded-xl border-4 border-brand-text transition-opacity duration-300">
+                    <div id="post-qr" class="hidden absolute inset-0 flex flex-col items-center justify-center bg-brand-dark">
+                        <div class="bg-brand-paper p-4 rounded-xl border-8 border-brand-yellow shadow-lg flex items-center justify-center">
+                            <svg width="150" height="150" viewBox="0 0 100 100" class="fill-brand-text">
+                                <rect x="0" y="0" width="100" height="100" fill="#FDF1D7"/>
+                                <path d="M10,10 h25 v25 h-25 z M15,15 h15 v15 h-15 z" />
+                                <path d="M65,10 h25 v25 h-25 z M70,15 h15 v15 h-15 z" />
+                                <path d="M10,65 h25 v25 h-25 z M15,70 h15 v15 h-15 z" />
+                                <rect x="45" y="10" width="15" height="5" />
+                                <rect x="45" y="20" width="5" height="15" />
+                                <rect x="55" y="20" width="5" height="5" />
+                                <rect x="10" y="45" width="20" height="5" />
+                                <rect x="45" y="40" width="10" height="10" />
+                                <rect x="60" y="45" width="30" height="5" />
+                                <rect x="40" y="70" width="5" height="20" />
+                                <rect x="50" y="75" width="15" height="15" />
+                                <rect x="75" y="70" width="15" height="5" />
+                            </svg>
+                        </div>
+                        <p class="text-white font-bold mt-4 tracking-widest bg-brand-text px-4 py-1 rounded-full text-sm">QR MÃ SỰ KIỆN</p>
+                    </div>
+                </div>
+
+                <div class="flex justify-center gap-4">
+                    <button id="like-btn" class="flex items-center gap-2 bg-brand-paper border-4 border-brand-text px-6 py-2 rounded-full font-bold hover:bg-brand-yellow transition shadow-[2px_2px_0_0_#5A1010]">
+                        <i id="like-icon" class="ph ph-heart text-xl text-brand-text transition-colors"></i> LIKE
+                    </button>
+                    <button id="share-btn" class="flex items-center gap-2 bg-brand-paper border-4 border-brand-text px-6 py-2 rounded-full font-bold hover:bg-brand-yellow transition shadow-[2px_2px_0_0_#5A1010]">
+                        <i class="ph-bold ph-share-network text-xl text-brand-text"></i> SHARE
+                    </button>
+                    <button id="feed-register-btn" class="flex items-center gap-2 bg-brand-paper border-4 border-brand-text px-8 py-2 rounded-full font-bold hover:bg-brand-yellow transition transform hover:scale-105 shadow-[2px_2px_0_0_#5A1010]">
+                        Đ. KÍ <i class="ph-bold ph-arrow-right"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW 2: LỊCH -->
+        <div id="calendar-view" class="p-6 hidden-view">
+            <div class="flex flex-col md:flex-row justify-between items-center mb-6 gap-4 border-b-4 border-brand-text/20 pb-4">
+                <div class="flex items-center gap-4">
+                    <h2 class="text-4xl lg:text-5xl font-bold tracking-wide drop-shadow-md">Calendar</h2>
+                    <div class="flex items-center gap-3 bg-white border-4 border-brand-text rounded-full px-4 py-1.5 font-bold text-lg shadow-[4px_4px_0_0_#5A1010]">
+                        <button class="hover:text-brand-yellow transition"><i class="ph-bold ph-caret-left text-xl"></i></button>
+                        <span class="w-20 text-center uppercase">Tháng 4</span>
+                        <button class="hover:text-brand-yellow transition"><i class="ph-bold ph-caret-right text-xl"></i></button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="relative bg-brand-paper border-4 border-brand-text rounded-3xl p-4 overflow-x-auto shadow-hard">
+                <div class="min-w-[800px]">
+                    <div class="grid grid-cols-8 gap-0 border-b-4 border-brand-text pb-2 text-center font-bold text-xl uppercase mb-2 items-center">
+                        <div></div> 
+                        <div class="flex items-center justify-center gap-1 text-brand-text opacity-50">SUN</div>
+                        <div class="bg-brand-yellow border-2 border-brand-text rounded-lg py-1 mx-1 shadow-[2px_2px_0_0_#5A1010]">MON <br><span class="text-xs">15</span></div>
+                        <div class="bg-white border-2 border-brand-text rounded-lg py-1 mx-1">TUE <br><span class="text-xs">16</span></div>
+                        <div class="bg-white border-2 border-brand-text rounded-lg py-1 mx-1">WED <br><span class="text-xs">17</span></div>
+                        <div class="bg-white border-2 border-brand-text rounded-lg py-1 mx-1">THU <br><span class="text-xs">18</span></div>
+                        <div class="bg-white border-2 border-brand-text rounded-lg py-1 mx-1">FRI <br><span class="text-xs">19</span></div>
+                        <div class="flex items-center justify-center gap-1 text-brand-text opacity-50">SAT</div>
+                    </div>
+                    <div class="relative">
+                        <div class="absolute inset-0 grid grid-cols-8 grid-rows-11">
+                            <style>.cal-grid>div{border-bottom:2px dashed #D4A373;border-right:2px solid #D4A373;height:60px}.cal-grid>div:nth-child(8n){border-right:none}</style>
+                            <div class="cal-grid contents"></div>
+                        </div>
+                        <div class="relative z-10 grid grid-cols-8 gap-0 text-sm">
+                            <div class="flex flex-col text-right pr-4 font-bold opacity-80 pt-2 space-y-[40px] text-xs">
+                                <div>8AM</div><div>9AM</div><div>10AM</div><div>11AM</div><div>12PM</div><div>1PM</div><div>2PM</div><div>3PM</div><div>4PM</div><div>5PM</div><div>6PM</div>
+                            </div>
+                            <div class="relative h-[660px]">
+                                <div onclick="window.openEventDetail('Workshop Khởi nghiệp', 'CLB A', 'Chủ Nhật (14/04)', 'Hội trường VJCC', '🐱', 'bg-pink-200')" class="absolute top-[380px] left-2 right-2 bg-pink-200 border-2 border-brand-text rounded-lg p-2 flex flex-col items-center z-20 cursor-pointer transition transform hover:scale-110 hover:z-50 hover:shadow-[4px_4px_0_0_#5A1010]">
+                                    <div class="w-6 h-6 bg-white rounded-full flex items-center justify-center text-xs mb-1 border-2 border-brand-text">🐱</div><div class="text-[10px] font-bold text-center">CLB A</div>
+                                </div>
+                            </div>
+                            <div class="relative h-[660px]">
+                                <div onclick="window.openEventDetail('Talkshow Sinh viên', 'CLB D', 'Thứ Hai (15/04)', 'Phòng D201', '🐰', 'bg-purple-200')" class="absolute top-[20px] left-2 right-2 bg-purple-200 border-2 border-brand-text rounded-lg p-2 flex flex-col items-center z-20 cursor-pointer transition transform hover:scale-110 hover:z-50 hover:shadow-[4px_4px_0_0_#5A1010]">
+                                    <div class="w-6 h-6 bg-white rounded-full flex items-center justify-center text-xs mb-1 border-2 border-brand-text">🐰</div><div class="text-[10px] font-bold text-center">CLB D</div>
+                                </div>
+                            </div>
+                            <div class="relative h-[660px]"></div><div class="relative h-[660px]"></div><div class="relative h-[660px]"></div><div class="relative h-[660px]"></div><div class="relative h-[660px]"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW 3: ĐÃ LƯU -->
+        <div id="saved-view" class="p-6 pt-8 hidden-view">
+            <h2 class="text-4xl font-bold tracking-wide drop-shadow-md mb-6 uppercase flex items-center gap-3">
+                <i class="ph-fill ph-bookmarks text-brand-yellow"></i> Sự kiện đã lưu
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="bg-brand-paper rounded-3xl border-4 border-brand-text p-5 shadow-hard flex flex-col gap-3">
+                    <h4 class="font-bold text-xl text-brand-text">Workshop: Âm nhạc đường phố</h4>
+                    <p class="text-sm font-medium opacity-80 mb-2">CLB C - Sắp diễn ra</p>
+                    <button onclick="window.openEventDetail('Workshop Âm nhạc', 'CLB C', '18:00 - Thứ Bảy', 'Hội trường D201', '🐱', 'bg-pink-100')" class="font-bold text-sm bg-brand-yellow border-2 border-brand-text px-4 py-1.5 rounded-full hover:bg-brand-text hover:text-white transition shadow-sm w-32">Chi tiết</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW 4: QR MÃ -->
+        <div id="qr-view" class="p-6 pt-8 hidden-view flex flex-col items-center justify-center min-h-full">
+            <h2 class="text-3xl font-bold tracking-wide drop-shadow-md mb-8 uppercase">Thẻ Sinh Viên & QR</h2>
+            <div class="bg-brand-paper border-4 border-brand-text rounded-[2rem] shadow-hard-lg p-8 w-full max-w-sm flex flex-col items-center relative">
+                <div class="w-24 h-24 bg-white rounded-full border-4 border-brand-text flex items-center justify-center text-4xl overflow-hidden mb-4 shadow-sm">
+                    <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Felix" alt="Avatar" class="w-full h-full object-cover">
+                </div>
+                <h3 class="font-bold text-2xl text-brand-text uppercase mb-1">Nguyễn Văn A</h3>
+                <p class="font-bold bg-brand-yellow border-2 border-brand-text px-4 py-1 rounded-full text-sm mb-6 shadow-[2px_2px_0_0_#5A1010]">MSSV: 20231234</p>
+                <div class="bg-white p-4 rounded-3xl border-4 border-brand-text shadow-inner mb-6">
+                    <!-- Fake QR -->
+                    <svg width="200" height="200" viewBox="0 0 100 100" class="fill-brand-text"><rect x="0" y="0" width="100" height="100" fill="#fff"/><path d="M10,10 h25 v25 h-25 z M15,15 h15 v15 h-15 z" /><path d="M65,10 h25 v25 h-25 z M70,15 h15 v15 h-15 z" /><path d="M10,65 h25 v25 h-25 z M15,70 h15 v15 h-15 z" /><rect x="45" y="10" width="10" height="10" /><rect x="55" y="25" width="15" height="5" /><rect x="15" y="45" width="20" height="5" /><rect x="40" y="45" width="15" height="15" /><rect x="65" y="40" width="25" height="10" /><rect x="45" y="70" width="5" height="20" /><rect x="60" y="65" width="15" height="10" /><rect x="80" y="75" width="10" height="15" /><rect x="75" y="55" width="15" height="5" /><rect x="25" y="80" width="10" height="10" /></svg>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 3. RIGHT SIDEBAR -->
+    <aside class="w-full md:w-80 flex-shrink-0 flex flex-col gap-4">
+        <div class="bg-brand-paper border-4 border-brand-text rounded-2xl p-3 flex items-center gap-3 shadow-[4px_4px_0_0_#5A1010]">
+            <div class="w-12 h-12 bg-white rounded-full border-4 border-brand-text flex items-center justify-center text-xl overflow-hidden shrink-0">
+                <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Felix" alt="Avatar" class="w-full h-full object-cover">
+            </div>
+            <div>
+                <h4 class="font-bold text-base text-brand-text leading-tight">Nguyễn Văn A</h4>
+                <p class="text-xs font-bold opacity-70">MSSV: 20231234</p>
+            </div>
+        </div>
+
+        <div class="flex gap-2 relative z-50">
+            <div class="relative flex-1">
+                <i class="ph-bold ph-magnifying-glass absolute left-4 top-1/2 transform -translate-y-1/2 text-brand-text text-lg z-10"></i>
+                <input type="text" placeholder="Tên CLB..." class="w-full bg-brand-paper border-4 border-brand-text rounded-2xl py-2 pl-12 pr-4 text-brand-text font-bold text-sm focus:outline-none focus:bg-white shadow-[4px_4px_0_0_#5A1010] placeholder-brand-text/60">
+            </div>
+            <button id="filter-btn" class="w-12 h-12 bg-brand-yellow border-4 border-brand-text rounded-2xl flex items-center justify-center text-brand-text shadow-[4px_4px_0_0_#5A1010] hover:translate-y-1 hover:shadow-none transition-all">
+                <i class="ph-bold ph-funnel text-xl"></i>
+            </button>
+            <div id="filter-dropdown" class="absolute top-14 right-0 w-56 bg-brand-yellow border-4 border-brand-text rounded-2xl p-4 shadow-hard hidden-view origin-top-right transform rotate-1">
+                <div class="absolute -top-3 left-1/2 transform -translate-x-1/2 w-4 h-4 bg-red-500 rounded-full border-2 border-brand-text"></div>
+                <h4 class="font-bold border-b-2 border-brand-text/30 pb-2 mb-3 flex items-center gap-2"><i class="ph-fill ph-tag"></i> Lọc Sự Kiện</h4>
+                <div class="space-y-3 font-bold text-brand-text text-sm">
+                    <label class="flex items-center gap-3 cursor-pointer group"><input type="checkbox" class="w-5 h-5 rounded-full appearance-none border-2 border-brand-text checked:bg-brand-text checked:after:content-['✔'] checked:after:text-white checked:after:text-xs flex items-center justify-center transition"><span>Â. nhạc</span></label>
+                    <label class="flex items-center gap-3 cursor-pointer group"><input type="checkbox" class="w-5 h-5 rounded-full appearance-none border-2 border-brand-text checked:bg-brand-text checked:after:content-['✔'] checked:after:text-white checked:after:text-xs flex items-center justify-center transition" checked><span>S. thích</span></label>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex-1 overflow-y-auto pr-2 space-y-4 pb-4 mt-2">
+            <div class="bg-white border-4 border-brand-text rounded-2xl p-4 shadow-[4px_4px_0_0_#5A1010]">
+                <h4 class="font-bold text-sm mb-3 uppercase flex items-center gap-2"><i class="ph-fill ph-sparkle text-brand-yellow text-lg"></i> Gợi ý CLB</h4>
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between border-b-2 border-brand-paper pb-2">
+                        <span class="text-sm font-bold flex items-center gap-2"><div class="w-8 h-8 rounded-full border-2 border-brand-text bg-blue-200 flex justify-center items-center">🎸</div>CLB Guitar</span>
+                        <button onclick="window.toggleJoin(this)" class="text-[11px] font-bold border-2 border-brand-text px-3 py-1 rounded-full bg-brand-yellow hover:bg-brand-text hover:text-white transition w-24">Tham gia</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mini cards -->
+            <div onclick="window.openEventDetail('Workshop IT', 'CLB A', '15/04', 'Phòng máy', '🐱', 'bg-white')" class="bg-brand-paper border-4 border-brand-text rounded-3xl p-3 flex gap-4 relative shadow-[4px_4px_0_0_#5A1010] transform transition hover:-translate-y-1 cursor-pointer hover:bg-brand-yellow/20">
+                <i class="ph-fill ph-star absolute -top-3 -left-3 text-brand-yellow text-4xl drop-shadow-md"></i>
+                <div class="flex flex-col items-center justify-center min-w-[70px]">
+                    <div class="w-14 h-14 bg-white rounded-full border-4 border-brand-text flex items-center justify-center text-3xl">🐱</div>
+                    <span class="font-bold text-sm mt-1">CLB A</span>
+                </div>
+                <div class="text-xs font-bold space-y-1 border-l-4 border-brand-text pl-3 py-1 flex-1">
+                    <p class="truncate text-sm">Sự kiện: Workshop IT</p>
+                    <p>Thời gian: 15/04</p>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- COMPONENTS -->
+    <div id="toast" class="fixed top-6 left-1/2 transform -translate-x-1/2 -translate-y-20 bg-brand-paper border-4 border-brand-text text-brand-text px-6 py-3 rounded-full font-bold shadow-[4px_4px_0_0_#5A1010] transition-all duration-300 opacity-0 pointer-events-none z-[200] flex items-center gap-2">
+        <i id="toast-icon" class="ph-fill ph-check-circle text-xl text-green-600"></i>
+        <span id="toast-msg">Thông báo</span>
+    </div>
+
+    <!-- MODAL CHI TIẾT SỰ KIỆN -->
+    <div id="event-detail-modal" class="fixed inset-0 z-[100] flex items-center justify-center hidden-view">
+        <div class="absolute inset-0 bg-brand-dark/80 backdrop-blur-sm" onclick="window.closeEventDetail()"></div>
+        <div class="relative bg-brand-paper border-4 border-brand-text rounded-[2rem] shadow-[10px_10px_0_0_#F4B41A] p-6 md:p-8 w-11/12 max-w-md z-10 flex flex-col modal-enter">
+            <button onclick="window.closeEventDetail()" class="absolute -top-4 -right-4 w-10 h-10 bg-white border-4 border-brand-text rounded-full flex items-center justify-center text-brand-text hover:bg-brand-yellow hover:scale-110 transition-all font-bold text-xl z-20">✕</button>
+            <div class="flex items-center gap-4 mb-6 border-b-4 border-brand-text pb-4">
+                <div id="modal-event-avatar-bg" class="w-16 h-16 bg-pink-200 rounded-full border-4 border-brand-text flex items-center justify-center text-4xl shrink-0"><span id="modal-event-avatar">🐱</span></div>
+                <div>
+                    <span class="bg-white border-2 border-brand-text text-brand-text text-[10px] font-bold px-2 py-0.5 rounded-full uppercase">Sự kiện</span>
+                    <h3 id="modal-event-title" class="font-bold text-xl md:text-2xl text-brand-text uppercase leading-tight mt-1">Title</h3>
+                    <p id="modal-event-club" class="font-bold opacity-70 text-sm">Club</p>
+                </div>
+            </div>
+            <div class="space-y-4 font-bold text-brand-text mb-8">
+                <div class="flex items-start gap-3 bg-white p-3 rounded-xl border-2 border-brand-text/50">
+                    <i class="ph-fill ph-clock text-2xl text-brand-yellow drop-shadow-sm mt-0.5"></i>
+                    <div><p class="text-xs opacity-70 uppercase tracking-wide">Thời gian</p><p id="modal-event-time" class="text-base">--</p></div>
+                </div>
+                <div class="flex items-start gap-3 bg-white p-3 rounded-xl border-2 border-brand-text/50">
+                    <i class="ph-fill ph-map-pin text-2xl text-brand-yellow drop-shadow-sm mt-0.5"></i>
+                    <div><p class="text-xs opacity-70 uppercase tracking-wide">Địa điểm</p><p id="modal-event-loc" class="text-base">--</p></div>
+                </div>
+            </div>
+            <button id="modal-register-btn" class="w-full py-3 bg-brand-yellow border-4 border-brand-text rounded-full font-bold text-xl hover:bg-brand-text hover:text-white transition shadow-[4px_4px_0_0_#5A1010] transform hover:translate-y-1 hover:shadow-none flex justify-center items-center gap-2">
+                Đ. KÍ NGAY <i class="ph-bold ph-arrow-right"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- MODAL QR CHECK-IN -->
+    <div id="qr-modal" class="fixed inset-0 z-[110] flex items-center justify-center hidden-view">
+        <div id="qr-modal-backdrop" class="absolute inset-0 bg-brand-dark/80 backdrop-blur-sm"></div>
+        <div class="relative bg-brand-paper border-4 border-brand-text rounded-[2rem] shadow-[10px_10px_0_0_#F4B41A] p-8 w-11/12 max-w-sm z-10 flex flex-col items-center text-center modal-enter">
+            <button id="close-qr-btn" class="absolute -top-4 -right-4 w-10 h-10 bg-white border-4 border-brand-text rounded-full flex items-center justify-center text-brand-text hover:bg-brand-yellow hover:scale-110 transition-all font-bold text-xl">✕</button>
+            <div class="bg-brand-yellow border-2 border-brand-text px-4 py-1 rounded-full mb-4">
+                <h3 class="font-bold text-brand-text uppercase tracking-widest text-sm">Đăng ký thành công!</h3>
+            </div>
+            <p class="font-bold text-brand-text/80 mb-6 text-sm">Vui lòng lưu lại mã dưới đây để sử dụng khi đến sự kiện.</p>
+            <div class="bg-white p-4 rounded-2xl border-4 border-brand-text shadow-inner mb-4">
+                <svg width="180" height="180" viewBox="0 0 100 100" class="fill-brand-text"><rect x="0" y="0" width="100" height="100" fill="#fff"/><path d="M10,10 h25 v25 h-25 z M15,15 h15 v15 h-15 z" /><path d="M65,10 h25 v25 h-25 z M70,15 h15 v15 h-15 z" /><path d="M10,65 h25 v25 h-25 z M15,70 h15 v15 h-15 z" /><rect x="45" y="10" width="10" height="10" /><rect x="55" y="25" width="5" height="15" /><rect x="15" y="45" width="20" height="5" /><rect x="40" y="45" width="15" height="15" /><rect x="65" y="40" width="25" height="5" /><rect x="45" y="70" width="5" height="20" /><rect x="60" y="65" width="15" height="10" /><rect x="80" y="75" width="10" height="15" /></svg>
+            </div>
+            <div class="font-bold text-brand-text text-2xl uppercase tracking-widest bg-white border-2 border-brand-text px-6 py-2 rounded-xl shadow-[4px_4px_0_0_#5A1010]">QR CHECK-IN</div>
+        </div>
+    </div>
+
+    <!-- GLOBAL JAVASCRIPT XỬ LÝ AN TOÀN -->
+    <script>
+        // Gắn các hàm quan trọng vào đối tượng window để mọi thẻ HTML đều gọi được an toàn
+        window.switchView = function(viewId) {
+            ['feed-view', 'calendar-view', 'saved-view', 'qr-view'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.add('hidden-view');
+            });
+            const activeView = document.getElementById(viewId);
+            if (activeView) activeView.classList.remove('hidden-view');
+
+            const navButtons = document.querySelectorAll('.nav-btn');
+            navButtons.forEach(btn => {
+                btn.classList.replace('bg-brand-paper', 'bg-brand-paper/90');
+                btn.classList.replace('opacity-100', 'opacity-80');
+                btn.classList.add('hover:opacity-100');
+                btn.style.width = '95%';
+                btn.classList.remove('shadow-[4px_4px_0_0_#5A1010]');
+            });
+
+            const activeBtn = document.getElementById(`nav-${viewId}`);
+            if(activeBtn) {
+                activeBtn.classList.replace('bg-brand-paper/90', 'bg-brand-paper');
+                activeBtn.classList.replace('opacity-80', 'opacity-100');
+                activeBtn.classList.remove('hover:opacity-100');
+                activeBtn.style.width = '110%';
+                activeBtn.classList.add('shadow-[4px_4px_0_0_#5A1010]');
+            }
+        };
+
+        window.showToast = function(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-msg');
+            const toastIcon = document.getElementById('toast-icon');
+            if(!toast || !toastMsg || !toastIcon) return;
+
+            toastMsg.innerText = message;
+            if (type === 'success') {
+                toastIcon.className = 'ph-fill ph-check-circle text-xl text-green-600';
+            } else {
+                toastIcon.className = 'ph-fill ph-info text-xl text-blue-600';
+            }
+            toast.classList.add('toast-show');
+            setTimeout(() => toast.classList.remove('toast-show'), 3000);
+        };
+
+        window.toggleJoin = function(btn) {
+            if (!btn) return;
+            if (btn.innerText === "Tham gia") {
+                btn.innerText = "Đã tham gia";
+                btn.classList.replace('bg-brand-yellow', 'bg-brand-text');
+                btn.classList.replace('text-brand-text', 'text-white');
+                window.showToast("Bạn đã tham gia Câu lạc bộ thành công!");
+            } else {
+                btn.innerText = "Tham gia";
+                btn.classList.replace('bg-brand-text', 'bg-brand-yellow');
+                btn.classList.replace('text-white', 'text-brand-text');
+            }
+        };
+
+        window.openEventDetail = function(title, club, time, location, avatarIcon, bgColorClass) {
+            const modal = document.getElementById('event-detail-modal');
+            if(!modal) return;
+            document.getElementById('modal-event-title').innerText = title;
+            document.getElementById('modal-event-club').innerText = club;
+            document.getElementById('modal-event-time').innerText = time;
+            document.getElementById('modal-event-loc').innerText = location;
+            document.getElementById('modal-event-avatar').innerText = avatarIcon;
+            document.getElementById('modal-event-avatar-bg').className = `w-16 h-16 rounded-full border-4 border-brand-text flex items-center justify-center text-4xl shrink-0 ${bgColorClass}`;
+            modal.classList.remove('hidden-view');
+        };
+
+        window.closeEventDetail = function() { 
+            const modal = document.getElementById('event-detail-modal');
+            if(modal) modal.classList.add('hidden-view'); 
+        };
+
+        // Hàm mở/đóng QR Modal
+        window.openQrModal = function() {
+            const modal = document.getElementById('qr-modal');
+            if(modal) modal.classList.remove('hidden-view');
+        };
+        window.closeQrModal = function() {
+            const modal = document.getElementById('qr-modal');
+            if(modal) modal.classList.add('hidden-view');
+        };
+
+        // Gắn sự kiện sau khi DOM tải xong hoàn toàn
+        document.addEventListener('DOMContentLoaded', () => {
+            
+            // 1. Post Submission
+            const submitPostBtn = document.getElementById('submit-post-btn');
+            const postTextarea = document.getElementById('post-textarea');
+            if(submitPostBtn && postTextarea) {
+                submitPostBtn.addEventListener('click', () => {
+                    if(postTextarea.value.trim() !== "") {
+                        postTextarea.value = "";
+                        window.showToast("Đăng tin thành công!");
+                    } else {
+                        window.showToast("Vui lòng nhập nội dung!", "info");
+                    }
+                });
+            }
+
+            // 2. Like Button
+            const likeBtn = document.getElementById('like-btn');
+            const likeIcon = document.getElementById('like-icon');
+            if(likeBtn && likeIcon) {
+                likeBtn.addEventListener('click', () => {
+                    if(!likeIcon.classList.contains('ph-fill')) {
+                        likeIcon.classList.replace('ph', 'ph-fill');
+                        likeIcon.classList.replace('text-brand-text', 'text-red-500');
+                    } else {
+                        likeIcon.classList.replace('ph-fill', 'ph');
+                        likeIcon.classList.replace('text-red-500', 'text-brand-text');
+                    }
+                });
+            }
+
+            // 3. Share Button
+            const shareBtn = document.getElementById('share-btn');
+            if(shareBtn) {
+                shareBtn.addEventListener('click', () => window.showToast("Đã sao chép liên kết vào bộ nhớ tạm!", "info"));
+            }
+
+            // 4. Modal QR Setup
+            const closeQrBtn = document.getElementById('close-qr-btn');
+            const qrBackdrop = document.getElementById('qr-modal-backdrop');
+            if(closeQrBtn) closeQrBtn.addEventListener('click', window.closeQrModal);
+            if(qrBackdrop) qrBackdrop.addEventListener('click', window.closeQrModal);
+
+            // 5. Register from Event Detail Modal
+            const modalRegBtn = document.getElementById('modal-register-btn');
+            if(modalRegBtn) {
+                modalRegBtn.addEventListener('click', () => {
+                    window.closeEventDetail();
+                    setTimeout(() => window.openQrModal(), 100);
+                });
+            }
+
+            // 6. Register from Feed Card
+            const feedRegBtn = document.getElementById('feed-register-btn');
+            if(feedRegBtn) {
+                feedRegBtn.addEventListener('click', function() {
+                    const postImage = document.getElementById('post-image');
+                    const postQr = document.getElementById('post-qr');
+                    if(postImage && postQr) {
+                        postImage.classList.add('opacity-0');
+                        setTimeout(() => {
+                            postImage.classList.add('hidden');
+                            postQr.classList.remove('hidden');
+                            this.innerHTML = '<i class="ph-bold ph-check text-xl"></i> ĐÃ Đ.KÍ';
+                            this.classList.add('bg-brand-yellow');
+                        }, 300);
+                    }
+                    window.openQrModal();
+                });
+            }
+
+            // 7. Bookmark Post
+            const bookmarkBtn = document.getElementById('bookmark-post');
+            const bookmarkIcon = document.getElementById('bookmark-icon');
+            if(bookmarkBtn && bookmarkIcon) {
+                bookmarkBtn.addEventListener('click', () => {
+                    bookmarkIcon.classList.toggle('ph-fill');
+                    bookmarkBtn.classList.toggle('text-brand-yellow');
+                    window.showToast(bookmarkIcon.classList.contains('ph-fill') ? "Đã lưu sự kiện!" : "Đã bỏ lưu!");
+                });
+            }
+
+            // 8. Filter Dropdown
+            const filterBtn = document.getElementById('filter-btn');
+            const filterDropdown = document.getElementById('filter-dropdown');
+            if(filterBtn && filterDropdown) {
+                filterBtn.addEventListener('click', (e) => { 
+                    e.stopPropagation(); 
+                    filterDropdown.classList.toggle('hidden-view'); 
+                });
+                document.addEventListener('click', (e) => { 
+                    if (!filterDropdown.contains(e.target) && e.target !== filterBtn) {
+                        filterDropdown.classList.add('hidden-view');
+                    }
+                });
+            }
+
+            // 9. Calendar Grid Generation
+            const gridContainer = document.querySelector('.cal-grid');
+            if(gridContainer) gridContainer.innerHTML = '<div></div>'.repeat(88);
+        });
+    </script>
+</body>
+</html>
+
+
+```
